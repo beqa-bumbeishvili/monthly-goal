@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monthly Income Goal</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: #0a0a0f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    color: white;
+    overflow: hidden;
+  }
+
+  .bg-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.15;
+    pointer-events: none;
+  }
+  .orb1 { width: 600px; height: 600px; background: #6c63ff; top: -100px; left: -100px; }
+  .orb2 { width: 500px; height: 500px; background: #00d4aa; bottom: -100px; right: -100px; }
+  .orb3 { width: 300px; height: 300px; background: #ff6b9d; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
+  .card {
+    position: relative;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 32px;
+    padding: 52px 60px;
+    width: 520px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+  }
+
+  .month-label {
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 8px;
+  }
+
+  .goal-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 40px;
+  }
+
+  .amounts {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 20px;
+  }
+
+  .earned-block {}
+  .earned-label {
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .earned-value {
+    font-size: 48px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #00d4aa, #6c63ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+
+  .goal-block { text-align: right; }
+  .goal-label {
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .goal-value {
+    font-size: 24px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.5);
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 10px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #6c63ff, #00d4aa);
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 20px;
+    background: rgba(255,255,255,0.3);
+    filter: blur(4px);
+  }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pct {
+    font-size: 13px;
+    font-weight: 700;
+    color: #00d4aa;
+  }
+  .remaining {
+    font-size: 13px;
+    color: rgba(255,255,255,0.35);
+  }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: rgba(255,255,255,0.06);
+    margin: 32px 0;
+  }
+
+  .days-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .days-label { font-size: 13px; color: rgba(255,255,255,0.35); }
+  .days-value { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.7); }
+
+  .daily-pace {
+    margin-top: 16px;
+    background: rgba(108,99,255,0.12);
+    border: 1px solid rgba(108,99,255,0.2);
+    border-radius: 14px;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pace-label { font-size: 12px; color: rgba(255,255,255,0.4); }
+  .pace-value { font-size: 15px; font-weight: 700; color: #6c63ff; }
+
+  /* Edit overlay */
+  .edit-btn {
+    position: absolute;
+    top: 20px; right: 20px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    color: rgba(255,255,255,0.4);
+    font-size: 12px;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .edit-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(10px);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #16161f;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 24px;
+    padding: 36px;
+    width: 340px;
+  }
+  .modal h3 { font-size: 18px; margin-bottom: 24px; }
+
+  .field { margin-bottom: 18px; }
+  .field label { display: block; font-size: 12px; color: rgba(255,255,255,0.4); margin-bottom: 6px; letter-spacing: 1px; text-transform: uppercase; }
+  .field input {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: white;
+    font-size: 16px;
+    outline: none;
+    font-family: inherit;
+  }
+  .field input:focus { border-color: #6c63ff; }
+
+  .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+  .btn-cancel, .btn-save {
+    flex: 1; padding: 12px; border-radius: 12px; font-size: 14px;
+    font-weight: 600; cursor: pointer; border: none; font-family: inherit;
+  }
+  .btn-cancel { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.6); }
+  .btn-save { background: linear-gradient(135deg, #6c63ff, #00d4aa); color: white; }
+</style>
+</head>
+<body>
+
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+<div class="bg-orb orb3"></div>
+
+<div class="card">
+  <div class="month-label" id="monthLabel"></div>
+  <div class="goal-title">Income Goal</div>
+
+  <div class="amounts">
+    <div class="earned-block">
+      <div class="earned-label">Earned so far</div>
+      <div class="earned-value" id="earnedDisplay">$0</div>
+    </div>
+    <div class="goal-block"> 
+      <div class="goal-label">Goal</div>
+      <div class="goal-value" id="goalDisplay">$0</div>
+    </div>
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+
+  <div class="meta-row">
+    <div class="pct" id="pctDisplay">0% complete</div>
+    <div class="remaining" id="remainingDisplay"></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="days-row">
+    <div class="days-label">Days elapsed</div>
+    <div class="days-value" id="daysElapsed"></div>
+  </div>
+  <div class="days-row" style="margin-top:8px">
+    <div class="days-label">Days remaining</div>
+    <div class="days-value" id="daysRemaining"></div>
+  </div>
+
+  <div class="daily-pace">
+    <div class="pace-label">Needed per remaining day</div>
+    <div class="pace-value" id="paceDisplay">—</div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>Update Numbers</h3>
+    <div class="field">
+      <label>Monthly Goal ($)</label>
+      <input type="number" id="inputGoal" placeholder="10000">
+    </div>
+    <div class="field">
+      <label>Earned So Far ($)</label>
+      <input type="number" id="inputEarned" placeholder="2500">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveValues()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQMfed9_fjVfye-MK-8lG4NO7dQ1fAv6Vl1xZ5LpBpVSYMshDTEf2XLSV5xG2xVQLa1CWsMNdHC86yV/pub?output=csv';
+
+  let goal   = 10000; 
+  let earned = 0;
+
+  async function fetchCSV() {
+    try {
+      const res  = await fetch(CSV_URL);
+      const text = await res.text();
+      const rows = text.trim().split('\n').slice(1); // skip header
+      let total  = 0;
+      rows.forEach(row => {
+        const [, val] = row.split(',');
+        const num = parseFloat(val);
+        if (!isNaN(num)) total += num;
+      });
+      earned = total;
+      render();
+    } catch (e) {
+      console.error('CSV fetch failed:', e);
+      render();
+    }
+  }
+
+  function fmt(n) {
+    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function render() {
+    const now = new Date();
+    const monthNames = ['January','February','March','April','May','June',
+                        'July','August','September','October','November','December'];
+    document.getElementById('monthLabel').textContent = monthNames[now.getMonth()] + ' ' + now.getFullYear();
+
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const dayOfMonth  = now.getDate();
+    const daysLeft    = daysInMonth - dayOfMonth;
+
+    document.getElementById('daysElapsed').textContent   = dayOfMonth + ' of ' + daysInMonth;
+    document.getElementById('daysRemaining').textContent = daysLeft + ' days';
+
+    const pct = Math.min((earned / goal) * 100, 100);
+    document.getElementById('earnedDisplay').textContent = fmt(earned);
+    document.getElementById('goalDisplay').textContent   = fmt(goal);
+    document.getElementById('progressFill').style.width  = pct + '%';
+    document.getElementById('pctDisplay').textContent    = pct.toFixed(1) + '% complete';
+
+    const rem = goal - earned;
+    document.getElementById('remainingDisplay').textContent = rem > 0 ? fmt(rem) + ' to go' : '🎉 Goal reached!';
+
+    if (rem > 0 && daysLeft > 0) {
+      document.getElementById('paceDisplay').textContent = fmt(Math.ceil(rem / daysLeft)) + ' / day';
+    } else if (rem <= 0) {
+      document.getElementById('paceDisplay').textContent = '✓ Done';
+    } else {
+      document.getElementById('paceDisplay').textContent = '—';
+    }
+  }
+
+  function openModal() {
+    document.getElementById('inputGoal').value   = goal;
+    document.getElementById('inputEarned').value = earned;
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+  function saveValues() {
+    const g = parseFloat(document.getElementById('inputGoal').value);
+    const e = parseFloat(document.getElementById('inputEarned').value);
+    if (!isNaN(g) && g > 0) goal = g;
+    if (!isNaN(e) && e >= 0) earned = e;
+    closeModal();
+    render();
+  }
+
+  fetchCSV();
+  setInterval(fetchCSV, 60000); // auto-refresh every minute
+</script>
+</body>
+</html>
