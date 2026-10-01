@@ -290,6 +290,7 @@
 
   let goal   = 8000;
   let earned = 0;
+  let enteredDays = new Set(); // day-of-month numbers that have an amount in the sheet
 
   async function fetchCSV() {
     try {
@@ -297,10 +298,14 @@
       const text = await res.text();
       const rows = text.trim().split('\n').slice(1); // skip header
       let total  = 0;
+      enteredDays = new Set();
       rows.forEach(row => {
-        const [, val] = row.split(',');
+        const [day, val] = row.split(',');
         const num = parseFloat(val);
-        if (!isNaN(num)) total += num;
+        if (!isNaN(num)) {
+          total += num;
+          enteredDays.add(parseInt(day, 10));
+        }
       });
       earned = total;
       render();
@@ -322,8 +327,10 @@
 
     const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const dayOfMonth  = now.getDate();
-    const daysElapsed = dayOfMonth - 1;
-    const daysLeft    = daysInMonth - dayOfMonth + 1;
+    // today counts as elapsed once its amount is entered; otherwise it's still open
+    const todayDone   = enteredDays.has(dayOfMonth);
+    const daysElapsed = todayDone ? dayOfMonth : dayOfMonth - 1;
+    const daysLeft    = daysInMonth - daysElapsed;
 
     document.getElementById('daysElapsed').textContent   = daysElapsed + ' of ' + daysInMonth;
     document.getElementById('daysRemaining').textContent = daysLeft + ' days';
